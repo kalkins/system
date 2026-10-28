@@ -17,4 +17,5 @@ user/.venv/
 user/packages/vim/dotfiles/.vim/undodir/*
 
 # Local config files
-*.local
+# Match files like config.local, but not the .local directory itself
+?*.local

@@ -174,8 +174,11 @@ Three layering patterns recur, and new configs should follow them:
    `include config.d/*/*`, and ssh via `~/.ssh/config.d/`. Prefer adding a new
    numbered fragment over editing an existing one.
 
-2. **`.local` overlays for machine-specific values.** `*.local` is gitignored
-   and the matching `*.local.example` is committed. This is how per-machine
+2. **`.local` overlays for machine-specific values.** `?*.local` is gitignored
+   and the matching `*.local.example` is committed. The pattern requires a
+   character before the dot deliberately: a bare `*.local` also matched the
+   `.local` *directory*, which silently excluded `dotfiles/.local/bin/`
+   scripts from the repo. This is how per-machine
    outputs, keyboard layouts and credentials stay out of the repo. A fresh clone
    therefore contains no `.local` files, and `user/packages/sway/dotfiles-desktop`
    has no committed content at all because every file in it is machine-specific.
