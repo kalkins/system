@@ -5,18 +5,18 @@ dependencies:
     - i3blocks
     - upower
   arch:
-    default:
+    main:
     - acpi
     - alsa-utils
     - i3blocks
     - sysstat
     - upower
   fedora:
-    default:
+    main:
     - i3blocks
     - upower
   ubuntu:
-    default:
+    main:
     - i3blocks
     - upower
 make: true

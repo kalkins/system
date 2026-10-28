@@ -7,21 +7,21 @@ dependencies:
     - i3status
     - slock
   arch:
-    default:
+    main:
     - dmenu
     - feh
     - i3-wm
     - i3status
     - slock
   fedora:
-    default:
+    main:
     - dmenu
     - feh
     - i3
     - i3status
     - slock
   ubuntu:
-    default:
+    main:
     - dmenu
     - feh
     - i3
