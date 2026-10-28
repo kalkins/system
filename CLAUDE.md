@@ -4,63 +4,193 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A personal dotfiles/system configuration repo for synchronizing configs across machines and setting up new computers. It uses GNU Stow to symlink dotfiles from `packages/<name>/dotfiles/` into the home directory.
+A personal dotfiles/system configuration repo for synchronizing configs across
+machines and setting up new computers. A small Python CLI installs each
+package's system dependencies and uses GNU Stow to symlink dotfiles from
+`user/packages/<name>/dotfiles*/` into the home directory.
 
-## Running the Setup Script
+Everything lives under `user/`. The top-level `system/` directory is an empty
+leftover.
+
+Arch Linux and macOS are the actively used targets; Ubuntu and Fedora are
+supported by the config but untested.
+
+## Running the setup script
+
+Requires [uv](https://docs.astral.sh/uv/) and `stow`. `setup.sh` is a thin
+wrapper that `exec`s `uv run python src/main.py`, so dependencies are resolved
+from `user/pyproject.toml` automatically.
 
 ```bash
-# Interactive setup (select distro and packages, then deploy)
-./setup.sh setup
+# Interactively pick distro, tags and packages, then deploy
+user/setup.sh setup
 
-# Deploy using an existing config
-./setup.sh deploy
+# Deploy using the existing config (the default action)
+user/setup.sh
+user/setup.sh deploy
 
-# Deploy only specific packages
-./setup.sh deploy --packages zsh,vim,git
+# Print the commands that would run without executing them
+user/setup.sh deploy --dry-run
 
-# Deploy all packages
-./setup.sh deploy --all
+# Skip individual steps
+user/setup.sh deploy --no-install --no-extra-setup --no-deploy --no-undeploy
+
+# Point at a different config or package dir
+user/setup.sh deploy -c ./other-config.yaml -p ./other-packages
 
 # Increase verbosity
-./setup.sh deploy -v        # INFO
-./setup.sh deploy -vv       # DEBUG
+user/setup.sh deploy -v        # INFO
+user/setup.sh deploy -vv       # DEBUG
 ```
 
-The config file is saved to `$XDG_CONFIG_HOME/system-setup/config.yaml` (defaults to `~/.config/system-setup/config.yaml`).
+On a fresh Mac, run `user/bootstrap-macos.sh` instead: it installs `stow` and
+`uv` from `user/Brewfile`, pre-creates directories that must not be folded into
+a single stow symlink (`~/Library/LaunchAgents`, `~/.ssh/sockets`, …), then
+hands off to `setup.sh`. See `README.md` for the full first-run checklist.
+
+The config file is saved to `$XDG_CONFIG_HOME/system-setup/config.yaml`
+(defaults to `~/.config/system-setup/config.yaml`). If it does not exist, the
+`setup` action runs automatically on first invocation.
 
 ## Architecture
 
-### Package System
+### CLI modules (`user/src/`)
 
-Each directory under `packages/` is a package. A package's behavior is defined by `settings.py` in that directory. The `setup/utils.py:Package` class dynamically imports these settings files.
+| File | Role |
+| --- | --- |
+| `main.py` | Entry point: set up logging, parse args, load config, run `setup` if the config is missing or requested, then `deploy`. |
+| `args.py` | `argparse` wiring; `AppArguments` holds defaults and converts to `AppProperties`. |
+| `config.py` | `AppConfig` and its YAML round-trip, the `Distro`/`OS`/`SystemTag` enums, and the default per-distro install commands. |
+| `props.py` | `AppProperties`/`AppSteps` — the run-time flags threaded through the actions. |
+| `package.py` | `Package.load()` reads a package's `settings.yml` into common / per-tag / per-OS deployment details. |
+| `actions/setup.py` | Interactive selection of distro, tags and packages. |
+| `actions/deploy.py` | Dependency installation, extra setup, and stow/unstow. |
+| `utils.py` | Package discovery (`get_packages`) and `run_command` (honours `sudo` and `dry_run`). |
 
-Key `settings.py` fields:
-- `common_deps` / `dependencies` — system packages to install (via `yay`/`apt`/etc.). `dependencies` is a dict keyed by distro name; `common_deps` is a set applied to all distros.
-- `has_submodules` — whether to run `git submodule update --init --recursive` for this package
-- `make` — whether to run `make` in the package directory before stowing
-- `custom_setup` — if `True`, the package must have a `setup.py` with a `setup(distro)` function; stow is not used
-- `dotfiles_dir` — subdirectory to stow (default: `"dotfiles"`); set to `None` to skip stowing
-- `target_dir` — stow target (default: `~`)
+`src/settings.py` is a leftover from an earlier design. Only `ignore` is still
+imported; the install/distro tables in it are dead and superseded by
+`CommandsConfig` in `config.py`.
 
-### Dotfiles Deployment
+### Interactive selection
 
-For standard packages, `stow -R -d <package_path> -t <target_dir> <dotfiles_dir>` is run. Files in `packages/<name>/dotfiles/` are symlinked to their relative path under `~`.
+The pickers in `actions/setup.py` print a numbered list with `[*]` marking the
+current selection and accept space-separated expressions: a single index (`3`),
+a range (`1-5`), a negated index or range to deselect (`-3`, `-1-5`), `*` for
+all, and `-*` for none. An empty line confirms. Packages whose `distros` do not
+include the selected distro are not offered.
 
-### Config File Format
+### Package system
 
-The config JSON (at `~/.config/system-setup/config.yaml`) contains:
-```json
-{
-  "distro": "arch",
-  "selected_packages": ["zsh", "vim", "git"],
-  "extra_command_flags": {}
-}
+Each directory under `user/packages/` is a package, configured by its
+`settings.yml` (or `settings.yaml`). All keys are optional — a package with an
+empty settings file just stows `dotfiles/`.
+
+```yaml
+distros: [arch, ubuntu, fedora]   # restrict which distros offer this package
+enabled_default: true             # pre-selected in the interactive picker
+make: true                        # run `make -C <package>` before stowing
+submodules: true                  # git submodule update --init --recursive
+dotfiles_dir: null                # defaults to "dotfiles"
+target_dir: ~                     # stow target, defaults to $HOME
+dependencies:
+  default:
+    main: [fzf, zsh]
+  macOS:
+    main: [gnupg, pinentry-mac]
+    cask: [nikitabobko/tap/aerospace]
+tags:
+  laptop:  {dotfiles_dir: dotfiles-laptop}
+  desktop: {dotfiles_dir: dotfiles-desktop}
+os:
+  linux: {dotfiles_dir: dotfiles-linux}
+  macos: {dotfiles_dir: dotfiles-macos}
 ```
 
-### Two-Version Problem
+Enum names (`distros`, and the keys under `dependencies`, `tags` and `os`) are
+parsed case-insensitively, so `macOS` and `macos` are equivalent. An unknown
+distro name logs a warning and is ignored; an unknown tag or OS name raises.
 
-`setup/utils.py` contains the original `Package` class (the live code). `setup/package.py` appears to be a WIP refactor with an incomplete/broken `Package` class — it is not imported anywhere. `setup/main.py` imports from `utils.py`. The `setup/actions/deploy.py` is also incomplete (references `self` outside a class).
+The `tags` and `os` blocks take the same fields as the top level, so a variant
+can carry its own `dependencies` and `target_dir` as well as its own
+`dotfiles_dir`.
 
-### Supported Distros
+### Dependency installation
 
-Arch Linux is the primary target. `settings.py` defines `distros = ['arch', 'fedora', 'ubuntu', 'osx']` as supported values, but only Arch (`yay`) is actively tested.
+Dependencies are a two-level map: distro → *source* → package list. The source
+name selects which install command to use, as configured per distro in
+`CommandsConfig.default()`:
+
+| Distro | Sources |
+| --- | --- |
+| Arch | `main` → `sudo pacman -S --needed`, `aur` → `yay -S --needed` |
+| macOS | `main` → `brew install`, `cask` → `brew install --cask` |
+| Ubuntu | `main` → `sudo apt-get install` |
+| Fedora | `main` → `sudo dnf install` |
+
+`main` is the default source name (`DefaultPackageSource`). A source name that
+is not configured for the selected distro is skipped with a warning, so source
+keys in a `settings.yml` must match the table above. A `commands:` block in the
+config file overrides these defaults; when it is absent (`null`), the built-in
+defaults are used.
+
+The `default:` key under `dependencies` applies to every distro; a distro key at
+the same level replaces it entirely for that distro rather than merging with it.
+
+### Dotfiles deployment
+
+For each selected package, `deploy` runs in this order: install the common
+dependencies, run extra setup (`make`, submodules), stow the common
+`dotfiles_dir`, then process the tag variants and the OS variants.
+
+Stowing is `stow -R -d <package_path> -t <target_dir> <dotfiles_dir>`, so files
+in `user/packages/<name>/dotfiles/` are symlinked to their matching path under
+`~`. A variant dir that does not exist on disk is skipped.
+
+Variant dirs stack on top of the common one: `dotfiles` is always deployed, plus
+`dotfiles-linux`/`dotfiles-macos` for the current OS and
+`dotfiles-laptop`/`dotfiles-desktop` for each selected tag.
+
+Deployment is symmetric — anything not selected is actively unstowed with
+`stow -D`. That covers deselected packages (common dir and every variant) and
+non-matching variants of selected packages, so flipping a tag or moving to
+another OS cleans up the old symlinks.
+
+### Config file format
+
+```yaml
+distro: Arch
+tags: [Laptop]
+selected_packages: [git, gnupg, sway, zsh]
+commands: null
+```
+
+## Conventions used by the dotfiles
+
+Three layering patterns recur, and new configs should follow them:
+
+1. **Numbered drop-in directories.** `.zshrc` sources `~/.zshrc.d/*.zsh` in
+   order (`10-env` … `80-functions`), with the OS-specific part (`15-linux`,
+   `15-macos`) arriving from a separate stow dir. Sway does the same via
+   `include config.d/*/*`, and ssh via `~/.ssh/config.d/`. Prefer adding a new
+   numbered fragment over editing an existing one.
+
+2. **`.local` overlays for machine-specific values.** `*.local` is gitignored
+   and the matching `*.local.example` is committed. This is how per-machine
+   outputs, keyboard layouts and credentials stay out of the repo. A fresh clone
+   therefore contains no `.local` files, and `user/packages/sway/dotfiles-desktop`
+   has no committed content at all because every file in it is machine-specific.
+
+3. **Generated configs via `make`.** The `make: true` packages (`i3`,
+   `i3blocks`, `offlineimap`) have a Makefile that `cat`s `config.base` and
+   `config.local` into `config` and `cp -n`s the example over on first run. The
+   generated `config` is gitignored; edit `config.base` instead.
+
+## Gotchas
+
+- `_run_extra_setup` does not pass `dry_run` to the `git submodule update`
+  call, so that one command runs for real even under `--dry-run`.
+- `.gitmodules` contains stale entries whose paths no longer exist
+  (`vim/vimfolder/bundle/syntastic` and a `chemacs2` checkout), and the two live
+  submodules still carry names from the pre-`user/` layout.
+- `user/packages/*/__pycache__` directories are leftovers from the old
+  `settings.py`-based packages and are gitignored.
