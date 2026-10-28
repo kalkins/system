@@ -189,8 +189,9 @@ Three layering patterns recur, and new configs should follow them:
 
 - `_run_extra_setup` does not pass `dry_run` to the `git submodule update`
   call, so that one command runs for real even under `--dry-run`.
-- `.gitmodules` contains stale entries whose paths no longer exist
-  (`vim/vimfolder/bundle/syntastic` and a `chemacs2` checkout), and the two live
-  submodules still carry names from the pre-`user/` layout.
+- There are exactly two submodules: `user/packages/emacs/dotfiles/.emacs.d`
+  (Doom Emacs) and `user/packages/zsh/dotfiles/.p10k` (powerlevel10k). Their
+  `.gitmodules` names match their paths, so keep the two in sync if either
+  package is ever moved.
 - `user/packages/*/__pycache__` directories are leftovers from the old
   `settings.py`-based packages and are gitignored.
