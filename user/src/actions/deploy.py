@@ -70,7 +70,9 @@ def _run_extra_setup(props: AppProperties, package: Package) -> None:
     if package.has_submodules:
         logger.debug("Initializing submodules")
         run_command(
-            "git", ["submodule", "update", "--init", "--recursive", package.path]
+            "git",
+            ["submodule", "update", "--init", "--recursive", package.path],
+            dry_run=props.dry_run,
         )
 
 

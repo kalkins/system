@@ -187,8 +187,6 @@ Three layering patterns recur, and new configs should follow them:
 
 ## Gotchas
 
-- `_run_extra_setup` does not pass `dry_run` to the `git submodule update`
-  call, so that one command runs for real even under `--dry-run`.
 - There are exactly two submodules: `user/packages/emacs/dotfiles/.emacs.d`
   (Doom Emacs) and `user/packages/zsh/dotfiles/.p10k` (powerlevel10k). Their
   `.gitmodules` names match their paths, so keep the two in sync if either
