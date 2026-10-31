@@ -1,4 +1,12 @@
-export TERM="xterm-256color"
+# Let the terminal and the multiplexer advertise their own capabilities.
+# Hardcoding TERM here applied to every interactive shell, including ones
+# inside tmux, which misreported what the terminal could do and stopped tmux
+# negotiating the extended key protocol. ghostty sets xterm-ghostty and tmux
+# sets tmux-256color; only fill in a value if nothing did.
+if [ -z "$TERM" ] || [ "$TERM" = dumb ]; then
+    export TERM=xterm-256color
+fi
+
 export EDITOR=vim
 export PAGER=less
 
