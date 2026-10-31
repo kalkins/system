@@ -1,0 +1,42 @@
+#!/bin/sh
+# Attach to the tmux session for a project, creating it if it does not exist.
+#
+# With no argument the name is derived from the current git worktree, so each
+# worktree of a repo gets its own session rather than colliding on the repo
+# name. Pass a name to override.
+#
+#   tproj              # session for the worktree you are standing in
+#   tproj notes        # session called "notes"
+#
+# Launch it directly from a terminal to land straight in the project:
+#
+#   ghostty -e tproj
+set -eu
+
+name=${1:-}
+
+if [ -z "$name" ]; then
+    if root=$(git rev-parse --show-toplevel 2>/dev/null); then
+        name=$(basename "$root")
+
+        # Worktrees of the same repo share a basename, so qualify with the
+        # branch when there is one. A detached HEAD falls back to the dir.
+        if branch=$(git -C "$root" symbolic-ref --quiet --short HEAD 2>/dev/null); then
+            name="$name@$branch"
+        fi
+    else
+        name=$(basename "$PWD")
+    fi
+fi
+
+# "." and ":" are tmux's session and window separators, and "/" shows up in
+# branch names like feature/foo.
+name=$(printf '%s' "$name" | tr './:' '___')
+
+# Already inside tmux: switch rather than nest.
+if [ -n "${TMUX:-}" ]; then
+    tmux new-session -d -s "$name" 2>/dev/null || true
+    exec tmux switch-client -t "$name"
+fi
+
+exec tmux new-session -A -s "$name"
