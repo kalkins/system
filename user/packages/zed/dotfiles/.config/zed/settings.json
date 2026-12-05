@@ -1,0 +1,55 @@
+// Zed settings — ~/.config/zed/settings.json
+// Your setup-generated config merged with the vim/Rust additions.
+{
+  "vim_mode": true,
+  "base_keymap": "VSCode",
+
+  // number + relativenumber, scrolloff=5
+  "relative_line_numbers": "enabled",
+  "vertical_scroll_margin": 5.0,
+  "gutter": {
+    "line_numbers": true
+  },
+  "minimap": {
+    "show": "never"
+  },
+
+  // ignorecase + smartcase for / search
+  "use_smartcase_search": true,
+
+  "vim": {
+    "use_system_clipboard": "always", // clipboard=unnamedplus
+    "use_smartcase_find": true, // smartcase for f/t too
+    "highlight_on_yank_duration": 200 // highlightedyank
+    // surround (ys/cs/ds) and gc commenting are built in
+  },
+
+  "format_on_save": "on",
+  "inlay_hints": { "enabled": true },
+
+  // Rust: run clippy instead of plain `cargo check` on save
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "check": { "command": "clippy" }
+      }
+    }
+  },
+
+  "languages": {
+    "YAML": {
+      "tab_size": 2,
+      "hard_tabs": false
+    }
+    // Helm: install the "helm" extension from the extensions panel
+  },
+
+  "icon_theme": "Zed (Default)",
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "dark",
+    "light": "Gruvbox Light",
+    "dark": "Gruvbox Dark"
+  }
+}

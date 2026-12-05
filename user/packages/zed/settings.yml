@@ -1,0 +1,6 @@
+enabled_default: true
+dependencies:
+  default:
+    main:
+    - zed
+  macOS: {}

@@ -1,0 +1,134 @@
+// Zed keymap — ~/.config/zed/keymap.json
+// Translated from your VS Code + Doom Emacs configs.
+// Nordic motions: j=← k=↓ l=↑ ø=→
+[
+  // ── Motions (normal, visual AND operator-pending, so dk / yl etc. work) ──
+  {
+    "context": "VimControl && !menu",
+    "bindings": {
+      "j": "vim::Left",
+      "k": "vim::Down", // Doom used visual lines: ["vim::Down", { "display_lines": true }]
+      "l": "vim::Up", //                       ["vim::Up",   { "display_lines": true }]
+      "ø": "vim::Right",
+
+      // Window focus: C-j← C-k↓ C-l↑ C-ø→
+      "ctrl-j": "workspace::ActivatePaneLeft",
+      "ctrl-k": "workspace::ActivatePaneDown",
+      "ctrl-l": "workspace::ActivatePaneUp",
+      "ctrl-ø": "workspace::ActivatePaneRight",
+
+      // Same on the C-w window map
+      "ctrl-w j": "workspace::ActivatePaneLeft",
+      "ctrl-w k": "workspace::ActivatePaneDown",
+      "ctrl-w l": "workspace::ActivatePaneUp",
+      "ctrl-w ø": "workspace::ActivatePaneRight",
+
+      // Tab nav (C-M-j / C-M-ø)
+      "ctrl-alt-j": "pane::ActivatePreviousItem",
+      "ctrl-alt-ø": "pane::ActivateNextItem"
+    }
+  },
+
+  // ── Normal mode: g-nav, brackets, leader ──
+  {
+    "context": "vim_mode == normal && !menu",
+    "bindings": {
+      // h is free → line numbers (Zed has no 3-way cycle; this toggles relative/absolute)
+      "h": "editor::ToggleRelativeLineNumbers",
+
+      // g-nav / LSP
+      "g w": "editor::GoToDefinitionSplit",
+      "g W": "editor::OpenUrl",
+      "g r": "editor::FindAllReferences",
+      "g i": "editor::GoToImplementation",
+      "g D": "editor::GoToTypeDefinition",
+      "K": "editor::Hover",
+
+      // ]e/[e diagnostics, ]b/[b history
+      "] e": "editor::GoToDiagnostic",
+      "[ e": "editor::GoToPreviousDiagnostic",
+      "] b": "pane::GoForward",
+      "[ b": "pane::GoBack",
+
+      // Leader (SPC) — Zed has no leader setting, you just write "space"
+      "space f f": "file_finder::Toggle",
+      "space f r": "projects::OpenRecent",
+      "space f s": "workspace::SaveAll",
+
+      "space b d": "pane::CloseActiveItem",
+      "space b b": "tab_switcher::Toggle",
+      "space b n": "pane::ActivateNextItem",
+      "space b p": "pane::ActivatePreviousItem",
+
+      "space s p": "pane::DeploySearch",
+      "space s s": "project_symbols::Toggle",
+      "space s b": "buffer_search::Deploy",
+
+      "space c a": "editor::ToggleCodeActions",
+      "space c r": "editor::Rename",
+      "space c f": "editor::Format",
+      "space c d": "editor::Hover",
+
+      "space g g": "git_panel::ToggleFocus",
+      "space g b": "git::Blame",
+
+      "space w v": "pane::SplitRight",
+      "space w s": "pane::SplitDown",
+      "space w d": "pane::JoinIntoNext",
+
+      "space o p": "project_panel::ToggleFocus",
+      "space o t": "terminal_panel::ToggleFocus"
+    }
+  },
+
+  // ── Move line: M-j↓ M-l↑ (normal + visual) ──
+  {
+    "context": "Editor && (vim_mode == normal || vim_mode == visual)",
+    "bindings": {
+      "alt-j": "editor::MoveLineDown", // as in your VS Code/IdeaVim (alt-k would fit jklø better)
+      "alt-l": "editor::MoveLineUp"
+    }
+  },
+
+  // ── Alt-Enter context actions, works in insert mode too ──
+  {
+    "context": "Editor && !menu",
+    "bindings": {
+      "alt-enter": "editor::ToggleCodeActions"
+    }
+  },
+
+  // ── Vertico-style picker nav: C-k↓ C-l↑ C-ø accept ──
+  {
+    "context": "Picker > Editor",
+    "bindings": {
+      "ctrl-k": "menu::SelectNext",
+      "ctrl-l": "menu::SelectPrevious",
+      "ctrl-ø": "menu::Confirm"
+    }
+  },
+
+  // Same for completion / code-action popups in the editor
+  {
+    "context": "Editor && (showing_completions || showing_code_actions)",
+    "bindings": {
+      "ctrl-k": "editor::ContextMenuNext",
+      "ctrl-l": "editor::ContextMenuPrevious",
+      "ctrl-ø": "editor::ConfirmCompletion"
+    }
+  },
+
+  // ── Project panel (file tree): jklø instead of hjkl ──
+  {
+    "context": "ProjectPanel && not_editing",
+    "bindings": {
+      "j": "project_panel::CollapseSelectedEntry",
+      "k": "menu::SelectNext",
+      "l": "menu::SelectPrevious",
+      "ø": "project_panel::ExpandSelectedEntry",
+      "h": null,
+      "ctrl-j": "workspace::ActivatePaneLeft",
+      "ctrl-ø": "workspace::ActivatePaneRight"
+    }
+  }
+]
