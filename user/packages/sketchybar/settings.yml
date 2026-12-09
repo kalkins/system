@@ -1,0 +1,5 @@
+distros: [macOS]
+dependencies:
+  macOS:
+    main:
+    - FelixKratz/formulae/sketchybar

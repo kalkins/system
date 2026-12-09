@@ -1,0 +1,65 @@
+#!/bin/bash
+# Bar for the monitors that don't have the macOS menu bar, since it's only
+# shown on the main monitor when "Displays have separate Spaces" is off.
+# Shows the AeroSpace workspaces on each monitor and the focused app.
+# Started by AeroSpace (after-startup-command in aerospace.toml).
+
+# Sketchybar may be started by launchd (e.g. brew services), whose PATH
+# doesn't include Homebrew, where the aerospace CLI lives
+export PATH="/opt/homebrew/bin:$PATH"
+
+PLUGIN_DIR="$CONFIG_DIR/plugins"
+
+# Sketchybar leaves room for a menu bar at the top of every display, but the
+# displays it's shown on have none. Move it up by the menu bar height, and
+# draw it above windows in case that's off by a few pixels. The bar height
+# must match outer.top in aerospace.toml
+MENU_BAR_HEIGHT=24
+
+sketchybar --bar \
+    position=top \
+    height=28 \
+    y_offset=-$MENU_BAR_HEIGHT \
+    topmost=window \
+    color=0xff1e1e2e
+
+sketchybar --default \
+    icon.drawing=off \
+    label.font="Helvetica Neue:Bold:13.0" \
+    label.color=0xffe1e3e4 \
+    label.padding_left=8 \
+    label.padding_right=8 \
+    background.corner_radius=5 \
+    background.height=20
+
+# Sent by AeroSpace on workspace changes
+sketchybar --add event aerospace_workspace_change
+
+# One item per workspace. plugins/aerospace.sh moves them to the right
+# display and hides the empty ones
+for workspace in $(aerospace list-workspaces --all); do
+    sketchybar --add item "space.$workspace" left \
+        --set "space.$workspace" \
+            label="$workspace" \
+            click_script="aerospace workspace $workspace"
+done
+
+# Name of the focused app. plugins/aerospace.sh shows it only on the bar of
+# the focused monitor
+sketchybar --add item front_app left \
+    --set front_app \
+        label.padding_left=16
+
+# Invisible item that updates the bar, the workspace items and front_app
+sketchybar --add item aerospace left \
+    --set aerospace \
+        drawing=off \
+        updates=on \
+        script="$PLUGIN_DIR/aerospace.sh" \
+    --subscribe aerospace \
+        aerospace_workspace_change \
+        front_app_switched \
+        display_change \
+        system_woke
+
+sketchybar --update
