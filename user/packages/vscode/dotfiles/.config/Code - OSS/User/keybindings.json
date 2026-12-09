@@ -17,5 +17,12 @@
     // vertico-style quickpick nav: C-k↓ C-l↑ C-ø accept (may need tweaking, see caveats)
     { "key": "ctrl+k", "command": "list.focusDown", "when": "inQuickOpen" },
     { "key": "ctrl+l", "command": "list.focusUp",   "when": "inQuickOpen" },
-    { "key": "ctrl+[Semicolon]", "command": "workbench.action.acceptSelectedQuickOpenItem", "when": "inQuickOpen" }
+    { "key": "ctrl+[Semicolon]", "command": "workbench.action.acceptSelectedQuickOpenItem", "when": "inQuickOpen" },
+
+    // Context actions on M-RET, as in Android Studio. VS Code's own default is
+    // ctrl+. (ctrl+, is Open Settings). Unscoped by vim.mode so it works from
+    // insert mode too, the way Alt+Enter does in Android Studio.
+    // The !findWidgetVisible clause leaves alt+enter as select-all-matches
+    // while the find widget is open; drop it if you want quickFix there too.
+    { "key": "alt+enter", "command": "editor.action.quickFix", "when": "editorTextFocus && !editorReadonly && !findWidgetVisible" }
 ]
