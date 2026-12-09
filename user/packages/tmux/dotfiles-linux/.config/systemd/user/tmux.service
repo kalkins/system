@@ -1,0 +1,26 @@
+[Unit]
+Description=tmux server
+Documentation=man:tmux(1)
+
+# The point of this unit is lifetime. A tmux server started from a terminal
+# belongs to the login session's cgroup, so ending that session -- killing
+# sway, logging out -- takes every tmux session with it. Started by the
+# systemd user manager instead, the server sits in user@.service and is
+# unaffected by the graphical session coming and going.
+#
+# This needs the user manager itself to outlive sessions:
+#
+#   loginctl enable-linger $USER
+#   systemctl --user enable --now tmux.service
+
+[Service]
+# tmux daemonises itself, so there is no main process for systemd to follow.
+# oneshot plus RemainAfterExit keeps the unit active with the server parked in
+# its cgroup, which avoids the main-PID guessing that Type=forking needs.
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/tmux start-server
+ExecStop=/usr/bin/tmux kill-server
+
+[Install]
+WantedBy=default.target

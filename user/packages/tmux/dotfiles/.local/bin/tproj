@@ -17,12 +17,23 @@ name=${1:-}
 
 if [ -z "$name" ]; then
     if root=$(git rev-parse --show-toplevel 2>/dev/null); then
+        # Named after the worktree directory, never the branch: worktrees are
+        # what separate parallel work here, so switching branches inside one
+        # must keep you in the same session.
         name=$(basename "$root")
 
-        # Worktrees of the same repo share a basename, so qualify with the
-        # branch when there is one. A detached HEAD falls back to the dir.
-        if branch=$(git -C "$root" symbolic-ref --quiet --short HEAD 2>/dev/null); then
-            name="$name@$branch"
+        # Worktree directories are often named after a branch, so two repos
+        # can both have one called "main". Qualify with the repository name
+        # unless this is the main worktree, where it would just repeat.
+        if common=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd); then
+            case $(basename "$common") in
+                # Normal layout: /path/to/<repo>/.git
+                .git) repo=$(basename "$(dirname "$common")") ;;
+                # Bare layout: /path/to/<repo>.git
+                *)    repo=$(basename "$common" .git) ;;
+            esac
+
+            [ "$repo" = "$name" ] || name="$repo@$name"
         fi
     else
         name=$(basename "$PWD")

@@ -2,3 +2,6 @@ dependencies:
   default:
     main:
     - tmux
+os:
+  linux:
+    dotfiles_dir: dotfiles-linux
