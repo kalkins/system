@@ -9,8 +9,9 @@ if $(command -v zoxide 1>/dev/null); then
 fi
 
 # Ruby
-if $(command -v gem 1>/dev/null); then
-    export GEM_HOME="$(gem env user_gemhome)"
+if $(command -v ruby 1>/dev/null); then
+    # `gem env user_gemhome` needs RubyGems >= 3.2; macOS ships an older one.
+    export GEM_HOME="$(ruby -e 'print Gem.user_dir')"
     export PATH="$PATH:$GEM_HOME/bin"
 fi
 
