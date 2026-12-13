@@ -4,3 +4,8 @@ dependencies:
     - git
     - git-delta
     - git-lfs
+# ssh refuses a group- or world-writable ~/.ssh, and the persist tag's
+# ControlPath sockets go in ~/.ssh/sockets
+directories:
+- {path: .ssh, mode: "700"}
+- {path: .ssh/sockets, mode: "700"}

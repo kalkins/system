@@ -3,3 +3,6 @@ dependencies:
     main:
     - vim
 submodules: true
+# Undo files hold the contents of every file edited
+directories:
+- {path: .vim/undodir, mode: "700"}

@@ -5,3 +5,9 @@ dependencies:
 os:
   linux:
     dotfiles_dir: dotfiles-linux
+    # systemctl --user enable writes its *.wants symlinks here
+    directories:
+    - .config/systemd/user
+# Other tools install into ~/.local/bin too (uv tool, pipx, ...)
+directories:
+- .local/bin

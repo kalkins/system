@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 from typing import Dict, Set
 
 from config import AppConfig, CommandsConfig
@@ -76,11 +77,56 @@ def _run_extra_setup(props: AppProperties, package: Package) -> None:
         )
 
 
+def _folded_symlink(path: Path, packages_dir: Path) -> Path | None:
+    """Return the first existing component of path that is a symlink into
+    the packages dir, i.e. a directory stow has folded."""
+    packages_dir = packages_dir.resolve()
+
+    for component in [path, *path.parents]:
+        if component.is_symlink() and component.resolve().is_relative_to(
+            packages_dir
+        ):
+            return component
+
+    return None
+
+
+def _create_directories(
+    props: AppProperties, package: Package, details: PackageDeploymentDetails
+) -> None:
+    if not props.steps.deploy:
+        logger.debug("Skipping directory creation")
+        return
+
+    for directory in details.directories:
+        # Creating it through a folded symlink would put it in the repo
+        if folded := _folded_symlink(directory.path, package.path.parent):
+            logger.warning(
+                "Not creating %s: %s is a symlink into the packages dir, so stow "
+                "has folded it. Move anything in it that does not belong in the "
+                "repo out, replace the symlink with a real directory, and deploy "
+                "again",
+                directory.path,
+                folded,
+            )
+            continue
+
+        run_command("mkdir", ["-p", directory.path], dry_run=props.dry_run)
+
+        if directory.mode is not None:
+            run_command(
+                "chmod", [f"{directory.mode:o}", directory.path], dry_run=props.dry_run
+            )
+
+
 def _deploy_dotfiles(
     props: AppProperties, package: Package, details: PackageDeploymentDetails
 ) -> None:
     if not props.steps.deploy:
         logger.debug("Skipping dotfiles deployment")
+        return
+
+    if details.dotfiles_dir is None:
         return
 
     dotfiles_path = package.path / details.dotfiles_dir
@@ -108,6 +154,9 @@ def _undeploy_dotfiles(
 ) -> None:
     if not props.steps.undeploy:
         logger.debug("Skipping unlinking dotfiles")
+        return
+
+    if details.dotfiles_dir is None:
         return
 
     dotfiles_path = package.path / details.dotfiles_dir
@@ -140,6 +189,7 @@ def _deploy_variants[K](
         if key in active:
             print(f"Deploying {package.name} - {key}")
             _install_dependencies(props, config, package, details)
+            _create_directories(props, package, details)
             _deploy_dotfiles(props, package, details)
         else:
             print(f"Removing {package.name} - {key}")
@@ -170,6 +220,7 @@ def deploy(props: AppProperties, config: AppConfig) -> None:
         print(f"Deploying {package.name}")
         _install_dependencies(props, config, package, package.common_deployment)
         _run_extra_setup(props, package)
+        _create_directories(props, package, package.common_deployment)
         _deploy_dotfiles(props, package, package.common_deployment)
 
         _deploy_variants(

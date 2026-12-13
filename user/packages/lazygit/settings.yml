@@ -5,3 +5,8 @@ dependencies:
 os:
   macos:
     dotfiles_dir: dotfiles-macos
+    directories:
+    - Library/Application Support/lazygit
+# lazygit writes state.yml next to its config
+directories:
+- .config/lazygit

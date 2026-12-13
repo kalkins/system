@@ -44,9 +44,7 @@ user/setup.sh deploy -vv       # DEBUG
 ```
 
 On a fresh Mac, run `user/bootstrap-macos.sh` instead: it installs `stow` and
-`uv` from `user/Brewfile`, pre-creates directories that must not be folded into
-a single stow symlink (`~/Library/LaunchAgents`, `~/.ssh/sockets`, …), then
-hands off to `setup.sh`. See `README.md` for the full first-run checklist.
+`uv` from `user/Brewfile`, then hands off to `setup.sh`. See `README.md` for the full first-run checklist.
 
 The config file is saved to `$XDG_CONFIG_HOME/system-setup/config.yaml`
 (defaults to `~/.config/system-setup/config.yaml`). If it does not exist, the
@@ -64,7 +62,7 @@ The config file is saved to `$XDG_CONFIG_HOME/system-setup/config.yaml`
 | `props.py` | `AppProperties`/`AppSteps` — the run-time flags threaded through the actions. |
 | `package.py` | `Package.load()` reads a package's `settings.yml` into common / per-tag / per-OS deployment details. |
 | `actions/setup.py` | Interactive selection of distro, tags and packages. |
-| `actions/deploy.py` | Dependency installation, extra setup, and stow/unstow. |
+| `actions/deploy.py` | Dependency installation, extra setup, directory creation, and stow/unstow. |
 | `utils.py` | Package discovery (`get_packages`) and `run_command` (honours `sudo` and `dry_run`). |
 
 `src/settings.py` is a leftover from an earlier design. Only `ignore` is still
@@ -92,6 +90,9 @@ make: true                        # run `make -C <package>` before stowing
 submodules: true                  # git submodule update --init --recursive
 dotfiles_dir: null                # defaults to "dotfiles"
 target_dir: ~                     # stow target, defaults to $HOME
+directories:                      # created before stowing, see below
+- .local/bin                      # relative to target_dir
+- {path: .ssh, mode: "700"}       # mode must be a quoted octal string
 dependencies:
   default:
     main: [fzf, zsh]
@@ -103,7 +104,9 @@ tags:
   desktop: {dotfiles_dir: dotfiles-desktop}
 os:
   linux: {dotfiles_dir: dotfiles-linux}
-  macos: {dotfiles_dir: dotfiles-macos}
+  macos:
+    dotfiles_dir: dotfiles-macos
+    directories: [Library/LaunchAgents]
 ```
 
 Enum names (`distros`, and the keys under `dependencies`, `tags` and `os`) are
@@ -111,8 +114,27 @@ parsed case-insensitively, so `macOS` and `macos` are equivalent. An unknown
 distro name logs a warning and is ignored; an unknown tag or OS name raises.
 
 The `tags` and `os` blocks take the same fields as the top level, so a variant
-can carry its own `dependencies` and `target_dir` as well as its own
-`dotfiles_dir`.
+can carry its own `dependencies`, `target_dir` and `directories` as well as its
+own `dotfiles_dir`. Unlike the top level, a variant's `dotfiles_dir` has no
+default: a variant that does not name one stows and unstows nothing, so a block
+can add only dependencies or directories.
+
+### Pre-created directories
+
+Stow folds a target directory that does not exist yet into one symlink to the
+package directory. Anything a program later writes there (lazygit's
+`state.yml`, ssh control sockets, VS Code's caches, `systemctl --user enable`
+links) then lands in the repo. `directories` lists the paths to create, with
+`mkdir -p` and an optional `chmod`, before the stow of the same block, so stow
+links the files inside them one by one. Declare one for any directory a program
+writes into, and give the variant block for paths that only exist on one OS.
+
+Paths may use `~`; relative ones are relative to the block's `target_dir`.
+`mode` is a quoted string because a bare YAML `700` is decimal and `0700` is
+octal 448. If the path or any parent is already a folded symlink into the
+packages dir, deploy logs a warning and skips it rather than create the
+directory inside the repo: move out whatever does not belong in the repo,
+replace the symlink with a real directory, and deploy again.
 
 ### Dependency installation
 
@@ -139,8 +161,9 @@ the same level replaces it entirely for that distro rather than merging with it.
 ### Dotfiles deployment
 
 For each selected package, `deploy` runs in this order: install the common
-dependencies, run extra setup (`make`, submodules), stow the common
-`dotfiles_dir`, then process the tag variants and the OS variants.
+dependencies, run extra setup (`make`, submodules), create the common
+`directories`, stow the common `dotfiles_dir`, then process the tag variants
+and the OS variants (dependencies, directories, stow for each).
 
 Stowing is `stow -R -d <package_path> -t <target_dir> <dotfiles_dir>`, so files
 in `user/packages/<name>/dotfiles/` are symlinked to their matching path under

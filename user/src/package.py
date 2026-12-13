@@ -1,7 +1,7 @@
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Self, Set
+from typing import Any, Dict, List, Self, Set
 
 import yaml
 from config import OS, Distro, DistroSpecific, PackageSource, SystemTag
@@ -43,13 +43,59 @@ class PackageDependencyVariants(DistroSpecific[PackageDependencies]):
 
 
 @dataclass
-class PackageDeploymentDetails:
-    dependencies: PackageDependencyVariants | None
-    dotfiles_dir: str
-    target_dir: Path
+class PackageDirectory:
+    """A directory to create before stowing.
+
+    Stow folds a target directory that does not exist yet into a single
+    symlink to the package, so anything a program later writes there (state,
+    caches, sockets) lands in this repo. Creating the directory first makes
+    stow link the files inside it one by one instead.
+    """
+
+    path: Path
+    mode: int | None
 
     @classmethod
-    def parse(cls, data: Any) -> Self:
+    def parse(cls, data: Any, target_dir: Path) -> Self:
+        if isinstance(data, str):
+            raw_path, raw_mode = data, None
+        elif isinstance(data, dict) and "path" in data:
+            raw_path, raw_mode = data["path"], data.get("mode")
+        else:
+            raise ValueError(
+                f"Cannot parse '{data}' to a directory. Use a path, or a dictionary with 'path' and optionally 'mode'"
+            )
+
+        # A bare YAML number is ambiguous: 700 is decimal and 0700 is octal
+        # 448, so neither means what it looks like. Require a quoted string.
+        if raw_mode is not None and not isinstance(raw_mode, str):
+            raise ValueError(
+                f"The mode of directory '{raw_path}' must be a quoted octal string such as \"700\", not {raw_mode!r}"
+            )
+
+        try:
+            mode = int(raw_mode, 8) if raw_mode is not None else None
+        except ValueError:
+            raise ValueError(
+                f"The mode of directory '{raw_path}' is not an octal number: '{raw_mode}'"
+            ) from None
+
+        # Relative paths are relative to the stow target, like the dotfiles
+        path = Path(str(raw_path)).expanduser()
+        return cls(path=path if path.is_absolute() else target_dir / path, mode=mode)
+
+
+@dataclass
+class PackageDeploymentDetails:
+    dependencies: PackageDependencyVariants | None
+    # None means there is nothing to stow, as in a variant that only adds
+    # dependencies or directories
+    dotfiles_dir: str | None
+    target_dir: Path
+    directories: List[PackageDirectory]
+
+    @classmethod
+    def parse(cls, data: Any, default_dotfiles_dir: str | None) -> Self:
         if not isinstance(data, dict):
             raise ValueError(
                 f"Cannot parse '{data}' to Package. Only dictionaries are supported"
@@ -61,10 +107,16 @@ class PackageDeploymentDetails:
             else None
         )
 
+        target_dir = Path(data.get("target_dir", Path.home())).expanduser()
+
         return cls(
             dependencies=dependencies,
-            dotfiles_dir=data.get("dotfiles_dir") or "dotfiles",
-            target_dir=Path(data.get("target_dir", Path.home())).expanduser(),
+            dotfiles_dir=data.get("dotfiles_dir") or default_dotfiles_dir,
+            target_dir=target_dir,
+            directories=[
+                PackageDirectory.parse(entry, target_dir)
+                for entry in data.get("directories") or []
+            ],
         )
 
 
@@ -113,15 +165,21 @@ class Package:
             distros=distros,
             has_makefile=data.get("make", False),
             has_submodules=data.get("submodules", False),
-            common_deployment=PackageDeploymentDetails.parse(data),
+            common_deployment=PackageDeploymentDetails.parse(data, "dotfiles"),
+            # Variants stow nothing unless they name a dotfiles_dir. Defaulting
+            # to "dotfiles" here would make a variant that only lists
+            # directories restow the common dir, and unstow it on every other
+            # tag or OS.
             tagged_deployment={
                 SystemTag.parse_require(tag): PackageDeploymentDetails.parse(
-                    data["tags"][tag]
+                    data["tags"][tag], None
                 )
                 for tag in data.get("tags", [])
             },
             os_deployment={
-                OS.parse_require(os): PackageDeploymentDetails.parse(data["os"][os])
+                OS.parse_require(os): PackageDeploymentDetails.parse(
+                    data["os"][os], None
+                )
                 for os in data.get("os", [])
             },
         )

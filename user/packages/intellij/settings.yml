@@ -1,1 +1,4 @@
-{}
+# The IDEs keep all their options, plugins and caches beside the keymaps
+directories:
+- .config/Google/AndroidStudio2025.3.3/keymaps
+- .config/Google/global/keymaps

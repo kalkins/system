@@ -5,10 +5,6 @@
 #
 # Ubuntu and Fedora are left out: Microsoft's `code` package there reads
 # ~/.config/Code, which nothing here provides.
-#
-# ~/Library/Application Support/Code/User must exist before stowing, or stow
-# folds the whole Code directory into a symlink and VS Code writes its caches
-# into this repo. bootstrap-macos.sh creates it.
 distros: [arch, macOS]
 dependencies:
   default:
@@ -17,6 +13,11 @@ dependencies:
   macOS:
     cask:
     - visual-studio-code
+# VS Code keeps its caches and extension state beside User
+directories:
+- .config/Code - OSS/User
 os:
   macos:
     dotfiles_dir: dotfiles-macos
+    directories:
+    - Library/Application Support/Code/User
