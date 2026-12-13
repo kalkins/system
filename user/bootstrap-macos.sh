@@ -16,6 +16,7 @@ brew bundle --file "$script_dir/Brewfile"
 mkdir -p \
     "$HOME/Library/LaunchAgents" \
     "$HOME/Library/Application Support/lazygit" \
+    "$HOME/Library/Application Support/Code/User" \
     "$HOME/.ssh/sockets"
 
 exec sh "$script_dir/setup.sh" "$@"

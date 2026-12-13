@@ -1,4 +1,22 @@
+# The config is written for Arch's `code` (the Code - OSS build), which reads
+# ~/.config/Code - OSS. On macOS, Microsoft's build reads
+# ~/Library/Application Support/Code instead, so dotfiles-macos symlinks the
+# same files into place there, as the lazygit package does.
+#
+# Ubuntu and Fedora are left out: Microsoft's `code` package there reads
+# ~/.config/Code, which nothing here provides.
+#
+# ~/Library/Application Support/Code/User must exist before stowing, or stow
+# folds the whole Code directory into a symlink and VS Code writes its caches
+# into this repo. bootstrap-macos.sh creates it.
+distros: [arch, macOS]
 dependencies:
   default:
     main:
     - code
+  macOS:
+    cask:
+    - visual-studio-code
+os:
+  macos:
+    dotfiles_dir: dotfiles-macos
