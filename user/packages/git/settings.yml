@@ -3,3 +3,4 @@ dependencies:
     main:
     - git
     - git-delta
+    - git-lfs
