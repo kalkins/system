@@ -1,0 +1,3 @@
+# Linux gets the same remap from xkb (ctrl:nocaps in sway's 21-keymap and
+# XKB_DEFAULT_OPTIONS in zsh's 15-linux), so this package is macOS-only.
+distros: [macOS]

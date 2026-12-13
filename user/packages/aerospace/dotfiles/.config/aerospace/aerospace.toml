@@ -1,7 +1,15 @@
 # AeroSpace config, mirroring the sway keybinds in packages/sway.
 #
-# The modifier is ctrl-alt instead of plain alt, since alt (Option) types
-# @ | [ ] { } $ \ on the Norwegian Mac layout.
+# The modifier is alt-cmd (Option+Cmd), the closest macOS gets to sway's
+# single Super key: both sit under the left thumb. The alternatives all
+# collide with something:
+#   - alt alone types @ | [ ] { } $ \ on the Norwegian Mac layout
+#   - cmd alone would take paste, find, save, close and tab switching from
+#     every app, since the sway letters are exactly those keys
+#   - ctrl-alt is tmux's layer (packages/tmux), as on Linux, so it has to
+#     reach the terminal
+# The cost is the few apps' own Option+Cmd shortcuts on these letters, such
+# as Hide Others (h) and browser devtools (i, j).
 #
 # Keys bind by their QWERTY position, so 'semicolon' is the ø key.
 # Movement is j k l ø = left down up right, like in sway.
@@ -56,48 +64,48 @@ PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}'
 
 [mode.main.binding]
 # Reload the config
-ctrl-alt-shift-c = 'reload-config'
+alt-cmd-shift-c = 'reload-config'
 
 # Kill the focused window
-ctrl-alt-shift-q = 'close'
+alt-cmd-shift-q = 'close'
 
 # Split in horizontal/vertical orientation
-ctrl-alt-h = 'split horizontal'
-ctrl-alt-v = 'split vertical'
+alt-cmd-h = 'split horizontal'
+alt-cmd-v = 'split vertical'
 
-ctrl-alt-f = 'fullscreen'
+alt-cmd-f = 'fullscreen'
 
 # Layouts: s = stacking, w = tabbed, e = toggle split, t = toggle split/tabbed
-ctrl-alt-s = 'layout v_accordion'
-ctrl-alt-w = 'layout h_accordion'
-ctrl-alt-e = 'layout tiles horizontal vertical'
-ctrl-alt-t = 'layout tiles accordion'
+alt-cmd-s = 'layout v_accordion'
+alt-cmd-w = 'layout h_accordion'
+alt-cmd-e = 'layout tiles horizontal vertical'
+alt-cmd-t = 'layout tiles accordion'
 
 # Toggle tiling / floating
-ctrl-alt-shift-space = 'layout floating tiling'
+alt-cmd-shift-space = 'layout floating tiling'
 
 # Change focus
-ctrl-alt-j = 'focus left'
-ctrl-alt-k = 'focus down'
-ctrl-alt-l = 'focus up'
-ctrl-alt-semicolon = 'focus right'
-ctrl-alt-left = 'focus left'
-ctrl-alt-down = 'focus down'
-ctrl-alt-up = 'focus up'
-ctrl-alt-right = 'focus right'
+alt-cmd-j = 'focus left'
+alt-cmd-k = 'focus down'
+alt-cmd-l = 'focus up'
+alt-cmd-semicolon = 'focus right'
+alt-cmd-left = 'focus left'
+alt-cmd-down = 'focus down'
+alt-cmd-up = 'focus up'
+alt-cmd-right = 'focus right'
 
 # Move the focused window
-ctrl-alt-shift-j = 'move left'
-ctrl-alt-shift-k = 'move down'
-ctrl-alt-shift-l = 'move up'
-ctrl-alt-shift-semicolon = 'move right'
-ctrl-alt-shift-left = 'move left'
-ctrl-alt-shift-down = 'move down'
-ctrl-alt-shift-up = 'move up'
-ctrl-alt-shift-right = 'move right'
+alt-cmd-shift-j = 'move left'
+alt-cmd-shift-k = 'move down'
+alt-cmd-shift-l = 'move up'
+alt-cmd-shift-semicolon = 'move right'
+alt-cmd-shift-left = 'move left'
+alt-cmd-shift-down = 'move down'
+alt-cmd-shift-up = 'move up'
+alt-cmd-shift-right = 'move right'
 
-# Move the workspace between monitors (sway uses $mod+Ctrl, which is
-# already part of the modifier here). The focused workspace doesn't change,
+# Move the workspace between monitors (sway's $mod+Ctrl). The focused
+# workspace doesn't change,
 # so sketchybar has to be told to update
 ctrl-alt-cmd-j = [
     'move-workspace-to-monitor --wrap-around prev',
@@ -109,37 +117,37 @@ ctrl-alt-cmd-semicolon = [
 ]
 
 # Switch to workspace
-ctrl-alt-1 = 'workspace 1'
-ctrl-alt-2 = 'workspace 2'
-ctrl-alt-3 = 'workspace 3'
-ctrl-alt-4 = 'workspace 4'
-ctrl-alt-5 = 'workspace 5'
-ctrl-alt-6 = 'workspace 6'
-ctrl-alt-7 = 'workspace 7'
-ctrl-alt-8 = 'workspace 8'
-ctrl-alt-9 = 'workspace 9'
-ctrl-alt-0 = 'workspace 10'
+alt-cmd-1 = 'workspace 1'
+alt-cmd-2 = 'workspace 2'
+alt-cmd-3 = 'workspace 3'
+alt-cmd-4 = 'workspace 4'
+alt-cmd-5 = 'workspace 5'
+alt-cmd-6 = 'workspace 6'
+alt-cmd-7 = 'workspace 7'
+alt-cmd-8 = 'workspace 8'
+alt-cmd-9 = 'workspace 9'
+alt-cmd-0 = 'workspace 10'
 
 # Move the focused window to workspace
-ctrl-alt-shift-1 = 'move-node-to-workspace 1'
-ctrl-alt-shift-2 = 'move-node-to-workspace 2'
-ctrl-alt-shift-3 = 'move-node-to-workspace 3'
-ctrl-alt-shift-4 = 'move-node-to-workspace 4'
-ctrl-alt-shift-5 = 'move-node-to-workspace 5'
-ctrl-alt-shift-6 = 'move-node-to-workspace 6'
-ctrl-alt-shift-7 = 'move-node-to-workspace 7'
-ctrl-alt-shift-8 = 'move-node-to-workspace 8'
-ctrl-alt-shift-9 = 'move-node-to-workspace 9'
-ctrl-alt-shift-0 = 'move-node-to-workspace 10'
+alt-cmd-shift-1 = 'move-node-to-workspace 1'
+alt-cmd-shift-2 = 'move-node-to-workspace 2'
+alt-cmd-shift-3 = 'move-node-to-workspace 3'
+alt-cmd-shift-4 = 'move-node-to-workspace 4'
+alt-cmd-shift-5 = 'move-node-to-workspace 5'
+alt-cmd-shift-6 = 'move-node-to-workspace 6'
+alt-cmd-shift-7 = 'move-node-to-workspace 7'
+alt-cmd-shift-8 = 'move-node-to-workspace 8'
+alt-cmd-shift-9 = 'move-node-to-workspace 9'
+alt-cmd-shift-0 = 'move-node-to-workspace 10'
 
 # Apps
-ctrl-alt-enter = 'exec-and-forget open -na Ghostty'
+alt-cmd-enter = 'exec-and-forget open -na Ghostty'
 
 # Screenshot of a selected area to the clipboard
-ctrl-alt-g = 'exec-and-forget screencapture -ic'
+alt-cmd-g = 'exec-and-forget screencapture -ic'
 
-ctrl-alt-r = 'mode resize'
-ctrl-alt-shift-r = 'mode service'
+alt-cmd-r = 'mode resize'
+alt-cmd-shift-r = 'mode service'
 
 [mode.resize.binding]
 j = 'resize width -50'

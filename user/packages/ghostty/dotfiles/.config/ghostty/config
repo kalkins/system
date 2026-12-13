@@ -1,2 +1,9 @@
 background-opacity = 0.8
 window-decoration = false
+
+# Ctrl+Alt+ø for tmux's Ctrl+Alt layer (packages/tmux). ø has no legacy
+# control encoding, so tmux expects the CSI u form ESC [ 248 ; 7 u. Ghostty
+# sends that by itself on Linux, but on macOS Option is left as a character
+# key (it types [ ] { } on the Norwegian layout), so the combination gets
+# lost. Bind it by physical key, where ø sits on the Norwegian layout.
+keybind = ctrl+alt+semicolon=csi:248;7u
